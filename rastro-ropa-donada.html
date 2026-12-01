@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rastreo de Ropa Donada | ODS 12</title>
+  <style>
+    :root {
+      --primario: #1b6b50;
+      --primario-oscuro: #134d39;
+      --fondo: #f4f7f6;
+      --tarjeta: #ffffff;
+      --texto: #1f2933;
+      --gris: #616e7c;
+      --borde: #d9e2ec;
+      --error: #c53030;
+      --exito: #2f855a;
+    }
+
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--fondo); color: var(--texto); line-height: 1.5; }
+
+    header {
+      background: var(--primario);
+      color: white;
+      padding: 1.5rem 1rem;
+      text-align: center;
+    }
+    header h1 { margin: 0 0 0.3rem; font-size: 1.6rem; }
+    header p { margin: 0; opacity: 0.9; font-size: 0.95rem; }
+
+    .contenedor { max-width: 900px; margin: 1.5rem auto; padding: 0 1rem 3rem; }
+
+    .tabs {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 1.2rem;
+      flex-wrap: wrap;
+    }
+    .tab-btn {
+      flex: 1;
+      min-width: 150px;
+      padding: 0.8rem 1rem;
+      border: 1px solid var(--borde);
+      background: var(--tarjeta);
+      color: var(--texto);
+      font-weight: 600;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .tab-btn.activo {
+      background: var(--primario);
+      color: white;
+      border-color: var(--primario);
+    }
+
+    .panel { display: none; background: var(--tarjeta); padding: 1.5rem; border-radius: 10px; border: 1px solid var(--borde); }
+    .panel.activo { display: block; }
+
+    h2 { margin-top: 0; font-size: 1.25rem; color: var(--primario-oscuro); }
+    label { display: block; font-weight: 600; margin-bottom: 0.3rem; font-size: 0.9rem; }
+    input, select {
+      width: 100%;
+      padding: 0.65rem;
+      border: 1px solid var(--borde);
+      border-radius: 6px;
+      margin-bottom: 1rem;
+      font-size: 1rem;
+    }
+
+    .fila-busqueda { display: flex; gap: 0.5rem; }
+    .fila-busqueda input { margin-bottom: 0; flex: 1; }
+
+    .btn {
+      background: var(--primario);
+      color: white;
+      border: none;
+      padding: 0.7rem 1.2rem;
+      border-radius: 6px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn:hover { background: var(--primario-oscuro); }
+    .btn-secundario { background: #52606d; }
+    .btn-secundario:hover { background: #3e4c59; }
+    .btn-chico { padding: 0.4rem 0.7rem; font-size: 0.85rem; }
+
+    .alerta {
+      padding: 0.8rem 1rem;
+      border-radius: 6px;
+      margin-top: 1rem;
+      font-weight: 500;
+      display: none;
+    }
+    .alerta.error { background: #fff5f5; color: var(--error); border: 1px solid #feb2b2; display: block; }
+    .alerta.exito { background: #f0fff4; color: var(--exito); border: 1px solid #9ae6b4; display: block; }
+
+    .resultado-folio {
+      margin-top: 1.2rem;
+      padding: 1.2rem;
+      background: #f8fafc;
+      border: 1px solid var(--borde);
+      border-radius: 8px;
+      display: none;
+    }
+    .pasos {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.5rem;
+      margin: 1rem 0;
+    }
+    .paso {
+      text-align: center;
+      padding: 0.5rem;
+      border-radius: 6px;
+      background: #e4e7eb;
+      color: var(--gris);
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+    .paso.completado { background: var(--primario); color: white; }
+
+    .tabla-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; margin-top: 0.8rem; font-size: 0.9rem; }
+    th, td { text-align: left; padding: 0.65rem; border-bottom: 1px solid var(--borde); }
+    th { background: #f0f4f8; }
+    td select { margin-bottom: 0; padding: 0.35rem; font-size: 0.85rem; }
+
+    .ayuda { font-size: 0.85rem; color: var(--gris); margin-top: 0.5rem; }
+    .barra-superior { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>Sistema de Rastreo de Ropa Donada</h1>
+    <p>Transparencia en donaciones textiles · Contribución al ODS 12</p>
+  </header>
+
+  <main class="contenedor">
+    <!-- Navegación de las 3 funciones esenciales -->
+    <div class="tabs">
+      <button class="tab-btn activo" onclick="cambiarTab('consultar', this)">1. Consultar Folio</button>
+      <button class="tab-btn" onclick="cambiarTab('registrar', this)">2. Registrar Donación</button>
+      <button class="tab-btn" onclick="cambiarTab('admin', this)">3. Actualizar Estados</button>
+    </div>
+
+    <!-- FUNCIÓN 1: CONSULTAR ESTADO POR FOLIO -->
+    <section id="tab-consultar" class="panel activo">
+      <h2>Consulta el estado de tu donación</h2>
+      <label for="input-folio">Ingresa tu folio de rastreo:</label>
+      <div class="fila-busqueda">
+        <input type="text" id="input-folio" placeholder="Ej. DON-001" />
+        <button class="btn" onclick="consultarFolio()">Buscar</button>
+      </div>
+      <p class="ayuda">Folios de demostración precargados: <strong>DON-001</strong> a <strong>DON-005</strong></p>
+
+      <div id="alerta-consulta" class="alerta"></div>
+
+      <div id="resultado-consulta" class="resultado-folio">
+        <h3 id="res-titulo" style="margin-top:0;"></h3>
+        <div class="pasos" id="res-pasos"></div>
+        <p><strong>Prenda / Lote:</strong> <span id="res-prenda"></span></p>
+        <p><strong>Talla:</strong> <span id="res-talla"></span> | <strong>Cantidad:</strong> <span id="res-cantidad"></span></p>
+        <p style="margin-bottom:0;"><strong>Última actualización:</strong> <span id="res-fecha"></span></p>
+      </div>
+    </section>
+
+    <!-- FUNCIÓN 2: REGISTRAR DONACIÓN -->
+    <section id="tab-registrar" class="panel">
+      <h2>Registrar nueva donación</h2>
+      <form id="form-registro" onsubmit="registrarDonacion(event)">
+        <label for="reg-prenda">Tipo de prenda o descripción del lote *</label>
+        <input type="text" id="reg-prenda" placeholder="Ej. Chamarras de invierno" required />
+
+        <label for="reg-talla">Talla *</label>
+        <select id="reg-talla" required>
+          <option value="">Selecciona una talla...</option>
+          <option value="Infantil">Infantil</option>
+          <option value="XS">XS</option>
+          <option value="S">S</option>
+          <option value="M">M</option>
+          <option value="L">L</option>
+          <option value="XL">XL</option>
+          <option value="Varias">Varias / Lote mixto</option>
+        </select>
+
+        <label for="reg-cantidad">Cantidad de piezas *</label>
+        <input type="number" id="reg-cantidad" min="1" max="500" value="1" required />
+
+        <button type="submit" class="btn">Registrar y generar folio</button>
+      </form>
+      <div id="alerta-registro" class="alerta"></div>
+    </section>
+
+    <!-- FUNCIÓN 3: ACTUALIZAR ESTADO (VOLUNTARIOS) -->
+    <section id="tab-admin" class="panel">
+      <div class="barra-superior">
+        <h2 style="margin:0;">Panel de voluntarios: Actualizar estados</h2>
+        <button class="btn btn-secundario btn-chico" onclick="restaurarDemo()">Restaurar datos de ejemplo</button>
+      </div>
+      <div id="alerta-admin" class="alerta"></div>
+
+      <div class="tabla-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Folio</th>
+              <th>Prenda</th>
+              <th>Talla</th>
+              <th>Cant.</th>
+              <th>Estado actual</th>
+              <th>Fecha</th>
+              <th>Acción</th>
+            </tr>
+          </thead>
+          <tbody id="tabla-donaciones"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const CLAVE_STORAGE = "rastreo_ropa_donada_v1";
+    const ESTADOS = ["Recibido", "Clasificado", "En almacén", "Entregado"];
+
+    // 5 registros ficticios precargados (sin datos personales sensibles)
+    const DATOS_DEMO = [
+      { folio: "DON-001", prenda: "Chamarra de mezclilla", talla: "M", cantidad: 1, estado: "Entregado", fecha: "2026-11-20" },
+      { folio: "DON-002", prenda: "Lote de playeras escolares", talla: "Infantil", cantidad: 5, estado: "En almacén", fecha: "2026-11-24" },
+      { folio: "DON-003", prenda: "Sudaderas de algodón", talla: "L", cantidad: 2, estado: "Clasificado", fecha: "2026-11-27" },
+      { folio: "DON-004", prenda: "Pantalones de vestir", talla: "S", cantidad: 3, estado: "Recibido", fecha: "2026-11-29" },
+      { folio: "DON-005", prenda: "Suéteres tejidos", talla: "Varias", cantidad: 4, estado: "Clasificado", fecha: "2026-12-01" }
+    ];
+
+    function obtenerFechaHoy() {
+      return new Date().toISOString().split("T")[0];
+    }
+
+    function cargarDatos() {
+      const guardado = localStorage.getItem(CLAVE_STORAGE);
+      if (!guardado) {
+        localStorage.setItem(CLAVE_STORAGE, JSON.stringify(DATOS_DEMO));
+        return [...DATOS_DEMO];
+      }
+      return JSON.parse(guardado);
+    }
+
+    function guardarDatos(lista) {
+      localStorage.setItem(CLAVE_STORAGE, JSON.stringify(lista));
+    }
+
+    function mostrarAlerta(idElemento, mensaje, tipo) {
+      const el = document.getElementById(idElemento);
+      el.textContent = mensaje;
+      el.className = "alerta " + tipo;
+    }
+
+    function ocultarAlerta(idElemento) {
+      const el = document.getElementById(idElemento);
+      el.className = "alerta";
+      el.textContent = "";
+    }
+
+    function cambiarTab(nombre, boton) {
+      document.querySelectorAll(".panel").forEach(p => p.classList.remove("activo"));
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("activo"));
+      document.getElementById("tab-" + nombre).classList.add("activo");
+      boton.classList.add("activo");
+      if (nombre === "admin") renderizarTabla();
+    }
+
+    // 1. Consultar folio
+    function consultarFolio() {
+      ocultarAlerta("alerta-consulta");
+      const caja = document.getElementById("resultado-consulta");
+      const folioBuscado = document.getElementById("input-folio").value.trim().toUpperCase();
+
+      if (!folioBuscado) {
+        caja.style.display = "none";
+        mostrarAlerta("alerta-consulta", "Por favor ingresa un folio (ejemplo: DON-001).", "error");
+        return;
+      }
+
+      const lista = cargarDatos();
+      const registro = lista.find(item => item.folio.toUpperCase() === folioBuscado);
+
+      if (!registro) {
+        caja.style.display = "none";
+        mostrarAlerta("alerta-consulta", `Folio "${folioBuscado}" no encontrado. Verifica el código e intenta de nuevo.`, "error");
+        return;
+      }
+
+      document.getElementById("res-titulo").textContent = `Folio ${registro.folio} — Estado: ${registro.estado}`;
+      document.getElementById("res-prenda").textContent = registro.prenda;
+      document.getElementById("res-talla").textContent = registro.talla;
+      document.getElementById("res-cantidad").textContent = registro.cantidad;
+      document.getElementById("res-fecha").textContent = registro.fecha;
+
+      const indiceActual = ESTADOS.indexOf(registro.estado);
+      const contenedorPasos = document.getElementById("res-pasos");
+      contenedorPasos.innerHTML = ESTADOS.map((etapa, idx) =>
+        `<div class="paso ${idx <= indiceActual ? "completado" : ""}">${idx + 1}. ${etapa}</div>`
+      ).join("");
+
+      caja.style.display = "block";
+    }
+
+    // 2. Registrar donación
+    function registrarDonacion(event) {
+      event.preventDefault();
+      ocultarAlerta("alerta-registro");
+
+      const prenda = document.getElementById("reg-prenda").value.trim();
+      const talla = document.getElementById("reg-talla").value;
+      const cantidad = parseInt(document.getElementById("reg-cantidad").value, 10);
+
+      if (!prenda || !talla || isNaN(cantidad) || cantidad < 1) {
+        mostrarAlerta("alerta-registro", "Completa todos los campos obligatorios con valores válidos.", "error");
+        return;
+      }
+
+      const lista = cargarDatos();
+      const maxNum = lista.reduce((max, item) => {
+        const num = parseInt(item.folio.replace("DON-", ""), 10);
+        return !isNaN(num) && num > max ? num : max;
+      }, 0);
+
+      const nuevoFolio = "DON-" + String(maxNum + 1).padStart(3, "0");
+      const nuevoRegistro = {
+        folio: nuevoFolio,
+        prenda,
+        talla,
+        cantidad,
+        estado: "Recibido",
+        fecha: obtenerFechaHoy()
+      };
+
+      lista.push(nuevoRegistro);
+      guardarDatos(lista);
+
+      document.getElementById("form-registro").reset();
+      mostrarAlerta("alerta-registro", `Donación registrada con éxito. Folio generado: ${nuevoFolio}`, "exito");
+    }
+
+    // 3. Mostrar y actualizar estados
+    function renderizarTabla() {
+      const lista = cargarDatos();
+      const tbody = document.getElementById("tabla-donaciones");
+      tbody.innerHTML = lista.map((item, index) => `
+        <tr>
+          <td><strong>${item.folio}</strong></td>
+          <td>${item.prenda}</td>
+          <td>${item.talla}</td>
+          <td>${item.cantidad}</td>
+          <td>
+            <select id="sel-${index}">
+              ${ESTADOS.map(est => `<option value="${est}" ${item.estado === est ? "selected" : ""}>${est}</option>`).join("")}
+            </select>
+          </td>
+          <td>${item.fecha}</td>
+          <td>
+            <button class="btn btn-chico" onclick="actualizarEstado(${index})">Guardar</button>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    function actualizarEstado(index) {
+      const lista = cargarDatos();
+      const nuevoEstado = document.getElementById("sel-" + index).value;
+      lista[index].estado = nuevoEstado;
+      lista[index].fecha = obtenerFechaHoy();
+      guardarDatos(lista);
+      renderizarTabla();
+      mostrarAlerta("alerta-admin", `Estado del folio ${lista[index].folio} actualizado a "${nuevoEstado}".`, "exito");
+    }
+
+    function restaurarDemo() {
+      localStorage.setItem(CLAVE_STORAGE, JSON.stringify(DATOS_DEMO));
+      renderizarTabla();
+      mostrarAlerta("alerta-admin", "Se restauraron los 5 registros de ejemplo iniciales.", "exito");
+    }
+
+    // Inicializar datos al cargar la página
+    cargarDatos();
+  </script>
+</body>
+</html>
